@@ -2,12 +2,9 @@ package com.gojo.assistant
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.gojo.assistant.databinding.ActivitySettingsBinding
@@ -27,7 +24,8 @@ class SettingsActivity : Activity() {
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.providerSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, providers)
-        binding.providerSpinner.setSelection(providers.indexOf(prefs.getString("provider", providers[0])))
+        val selectedProvider = prefs.getString("provider", providers[0]) ?: providers[0]
+        binding.providerSpinner.setSelection(providers.indexOf(selectedProvider).coerceAtLeast(0))
         binding.baseUrl.setText(prefs.getString("base_url", ""))
         binding.chatModel.setText(prefs.getString("chat_model", ""))
         binding.visionModel.setText(prefs.getString("vision_model", ""))
