@@ -1,9 +1,16 @@
 package com.gojo.assistant
 
 object SafetyGate {
-    private val sensitive = Regex("\\b(bank|banking|upi|payment|pay now|otp|one time password|password|passcode|cvv|credit card|debit card|net banking|pin)\\b", RegexOption.IGNORE_CASE)
+    private val sensitive = Regex(
+        "\\b(bank(?:ing)?|upi|payment|pay now|otp|one[ -]?time password|password|passcode|pass phrase|cvv|cvc|credit card|debit card|net banking|pin|atm|transaction|transfer money)\\b" +
+            "|\\b(bank account|account number|card number|security code)\\b" +
+            "|\\b(ओटीपी|पासवर्ड|पिन|बैंक|बैंकिंग|यूपीआई|भुगतान|खाता संख्या)\\b",
+        RegexOption.IGNORE_CASE
+    )
 
     fun isSensitive(text: String): Boolean = sensitive.containsMatchIn(text)
 
     fun allowCommand(command: String): Boolean = !isSensitive(command)
+
+    fun screenBlocked(vararg visibleText: String?): Boolean = visibleText.any { !it.isNullOrBlank() && isSensitive(it) }
 }
