@@ -11,7 +11,6 @@ import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import com.gojo.assistant.databinding.ActivityMainBinding
-import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var binding: ActivityMainBinding
@@ -52,7 +51,8 @@ class MainActivity : Activity() {
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val temperature = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)?.div(10f) ?: -1f
         val accessibilityOn = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(packageName) == true
-        binding.systemStrip.text = "RAM ${freeRam}MB | Storage ${freeStorage}GB | Battery ${level}% | ${temperature}°C | TREE | OPEN | MCP 127.0.0.1"
+        val mcpState = if (GojoMcpServer.isListening) "ON" else "OFF"
+        binding.systemStrip.text = "RAM ${freeRam}MB | Storage ${freeStorage}GB | Battery ${level}% | ${temperature}°C | TREE | VOICE: ONE-SHOT | MCP $mcpState"
         if (!accessibilityOn) binding.statusText.text = "Enable Screen Reader in Android Accessibility settings to read the current screen."
     }
 
