@@ -56,7 +56,8 @@ class SettingsActivity : Activity() {
             .putString("chat_model", binding.chatModel.text.toString().trim())
             .putString("vision_model", binding.visionModel.text.toString().trim())
             .apply()
-        SecurePrefs.saveApiKey(this, binding.apiKey.text.toString())
+        val newApiKey = binding.apiKey.text.toString()
+        if (newApiKey.isNotBlank()) SecurePrefs.saveApiKey(this, newApiKey)
         binding.apiKey.text.clear()
         Toast.makeText(this, "Settings saved; API key encrypted locally.", Toast.LENGTH_SHORT).show()
     }
