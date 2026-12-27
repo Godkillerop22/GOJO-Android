@@ -7,30 +7,29 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="20dp">
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="GOJO SETTINGS"
-            android:textColor="#9DEFFF"
-            android:textSize="22sp" />
-        <Spinner
-            android:id="@+id/providerSpinner"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="GOJO SETTINGS" android:textColor="#9DEFFF" android:textSize="22sp" />
+        <Spinner android:id="@+id/providerSpinner" android:layout_width="match_parent" android:layout_height="48dp" />
         <EditText android:id="@+id/baseUrl" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="HTTPS Base URL" android:inputType="textUri" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
         <EditText android:id="@+id/apiKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="API key (encrypted on save)" android:inputType="textPassword" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
         <EditText android:id="@+id/chatModel" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Chat / Fast model ID" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
-        <EditText android:id="@+id/visionModel" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Vision model ID (not yet used by capture)" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
+        <EditText android:id="@+id/visionModel" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Vision Model ID (capture unavailable)" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
+        <EditText android:id="@+id/ttsUrl" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Optional HTTPS Cloud TTS URL (not connected)" android:inputType="textUri" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
+        <EditText android:id="@+id/ttsKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Optional Cloud TTS key" android:inputType="textPassword" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
+        <EditText android:id="@+id/whisperKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Optional Groq Whisper key (not connected)" android:inputType="textPassword" android:textColor="#FFFFFF" android:textColorHint="#7C8990" />
         <Button android:id="@+id/saveButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SAVE SETTINGS" />
         <Button android:id="@+id/testButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Test Connection" />
         <TextView android:id="@+id/permissionsText" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="16dp" android:textColor="#EAFBFF" android:textSize="13sp" />
-        <TextView android:id="@+id/bridgeToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="16dp" android:textColor="#9DEFFF" android:textIsSelectable="true" android:textSize="12sp" />
-        <Button android:id="@+id/regenerateToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Regenerate MCP Token" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="18dp" android:text="OFFLINE VOICE MODELS" android:textColor="#9DEFFF" android:textSize="18sp" />
+        <Button android:id="@+id/importModelZip" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Import ZIP from Downloads" />
+        <TextView android:id="@+id/modelImportStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No model runtime bundled; imported archives are stored locally only." android:textColor="#B7C2C8" android:textSize="12sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="18dp" android:text="LOCAL MCP BRIDGE" android:textColor="#9DEFFF" android:textSize="18sp" />
+        <TextView android:id="@+id/bridgeToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="8dp" android:textColor="#9DEFFF" android:textIsSelectable="true" android:textSize="12sp" />
+        <Button android:id="@+id/regenerateToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="REGENERATE MCP TOKEN" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="16dp"
-            android:text="Android 9+: speech is one-shot only. No wake-word model, speaker verification, MediaProjection vision, floating capsule, or remote screen capture is bundled. Exclusively held microphone access is controlled by Android. Never enter PINs, passwords, OTPs, CVVs, or banking data."
+            android:text="Android 9+: speech is one-shot only. No wake-word model, speaker verification, MediaProjection vision, floating capsule, or remote screen capture is bundled. Exclusively held microphone access is controlled by Android. Never enter PINs, passwords, OTPs, CVVs, or banking data. FLAG_SECURE protects only this app; Android does not let GOJO set that flag on another app's window."
             android:textColor="#B7C2C8"
             android:textSize="12sp" />
     </LinearLayout>

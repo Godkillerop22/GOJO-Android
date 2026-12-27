@@ -2,6 +2,8 @@ package com.gojo.assistant
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -18,6 +20,7 @@ class SettingsActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val providers = listOf("Groq", "Google Gemini", "OpenRouter", "Custom OpenAI-Compatible")
     private val prefs by lazy { getSharedPreferences("gojo_settings", Context.MODE_PRIVATE) }
+    private val importRequest = 71
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,12 +32,14 @@ class SettingsActivity : Activity() {
         binding.baseUrl.setText(prefs.getString("base_url", ""))
         binding.chatModel.setText(prefs.getString("chat_model", ""))
         binding.visionModel.setText(prefs.getString("vision_model", ""))
+        binding.ttsUrl.setText(prefs.getString("tts_url", ""))
         binding.saveButton.setOnClickListener { saveSettings() }
         binding.testButton.setOnClickListener { testConnection() }
         binding.regenerateToken.setOnClickListener {
             val token = BridgeAuth.regenerate(this)
             binding.bridgeToken.text = "MCP bearer token (keep private): $token"
         }
+        binding.importModelZip.setOnClickListener { selectModelZip() }
         binding.bridgeToken.text = "MCP bearer token (keep private): ${BridgeAuth.get(this)}"
         renderPermissions()
     }
@@ -44,10 +49,17 @@ class SettingsActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun sanitizeBaseUrl(value: String): String = value.trim().removeSurrounding("\"").removeSurrounding("'").trimEnd('/')
+
     private fun saveSettings() {
-        val base = binding.baseUrl.text.toString().trim().trimEnd('/')
+        val base = sanitizeBaseUrl(binding.baseUrl.text.toString())
+        val ttsUrl = sanitizeBaseUrl(binding.ttsUrl.text.toString())
         if (base.isNotEmpty() && !base.startsWith("https://")) {
             binding.baseUrl.error = "HTTPS endpoint required"
+            return
+        }
+        if (ttsUrl.isNotEmpty() && !ttsUrl.startsWith("https://")) {
+            binding.ttsUrl.error = "HTTPS endpoint required"
             return
         }
         prefs.edit()
@@ -55,22 +67,29 @@ class SettingsActivity : Activity() {
             .putString("base_url", base)
             .putString("chat_model", binding.chatModel.text.toString().trim())
             .putString("vision_model", binding.visionModel.text.toString().trim())
+            .putString("tts_url", ttsUrl)
             .apply()
-        val newApiKey = binding.apiKey.text.toString()
-        if (newApiKey.isNotBlank()) SecurePrefs.saveApiKey(this, newApiKey)
+        val apiKey = binding.apiKey.text.toString()
+        val ttsKey = binding.ttsKey.text.toString()
+        val whisperKey = binding.whisperKey.text.toString()
+        if (apiKey.isNotBlank()) SecurePrefs.saveApiKey(this, apiKey)
+        if (ttsKey.isNotBlank()) SecurePrefs.saveSecret(this, "cloud_tts_key", ttsKey)
+        if (whisperKey.isNotBlank()) SecurePrefs.saveSecret(this, "groq_whisper_key", whisperKey)
         binding.apiKey.text.clear()
-        Toast.makeText(this, "Settings saved; API key encrypted locally.", Toast.LENGTH_SHORT).show()
+        binding.ttsKey.text.clear()
+        binding.whisperKey.text.clear()
+        Toast.makeText(this, "Settings saved; supplied keys encrypted locally.", Toast.LENGTH_SHORT).show()
     }
 
     private fun testConnection() {
-        val base = binding.baseUrl.text.toString().trim().trimEnd('/')
+        val base = sanitizeBaseUrl(binding.baseUrl.text.toString())
         val key = binding.apiKey.text.toString().ifBlank { runCatching { SecurePrefs.readApiKey(this) }.getOrNull().orEmpty() }
         if (!base.startsWith("https://") || key.isBlank()) {
             binding.permissionsText.text = "Enter HTTPS base URL and API key, then save or test."
             return
         }
         binding.testButton.isEnabled = false
-        binding.permissionsText.text = "Testing chat and vision model endpoints..."
+        binding.permissionsText.text = "Testing chat and configured vision model IDs against the provider..."
         val chatModel = binding.chatModel.text.toString().trim()
         val visionModel = binding.visionModel.text.toString().trim()
         executor.execute {
@@ -78,7 +97,7 @@ class SettingsActivity : Activity() {
             val vision = checkModel(base, key, visionModel)
             runOnUiThread {
                 binding.testButton.isEnabled = true
-                binding.permissionsText.text = "Chat: $chat\nVision model endpoint: $vision"
+                binding.permissionsText.text = "Chat: $chat\nVision model chat endpoint: $vision (model availability only; no image inference)"
             }
         }
     }
@@ -108,6 +127,37 @@ class SettingsActivity : Activity() {
             "error after ${System.currentTimeMillis() - started}ms: ${error.message ?: error.javaClass.simpleName}"
         } finally {
             connection?.disconnect()
+        }
+    }
+
+    private fun selectModelZip() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+        }
+        try {
+            startActivityForResult(intent, importRequest)
+        } catch (error: android.content.ActivityNotFoundException) {
+            binding.modelImportStatus.text = "No file picker is available: ${error.message}"
+        }
+    }
+
+    @Deprecated("Storage Access Framework result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != importRequest || resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: run {
+            binding.modelImportStatus.text = "No ZIP file was selected."
+            return
+        }
+        binding.importModelZip.isEnabled = false
+        binding.modelImportStatus.text = "Safely extracting selected ZIP..."
+        executor.execute {
+            val result = runCatching { OfflineModelStore.importZip(contentResolver, uri, filesDir) }
+            runOnUiThread {
+                binding.importModelZip.isEnabled = true
+                binding.modelImportStatus.text = result.fold({ it }, { "Import failed: ${it.message ?: it.javaClass.simpleName}" })
+            }
         }
     }
 

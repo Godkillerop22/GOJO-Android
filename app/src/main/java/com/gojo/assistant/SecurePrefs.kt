@@ -5,37 +5,51 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 
 object SecurePrefs {
-    private const val alias = "gojo_provider_key_v1"
     private const val prefsName = "gojo_secure"
-    private const val valueName = "provider_key"
+    private const val valuePrefix = "secret_"
 
-    fun saveApiKey(context: Context, value: String) {
+    fun saveApiKey(context: Context, value: String) = saveSecret(context, "provider_api_key", value)
+
+    fun readApiKey(context: Context): String? = readSecret(context, "provider_api_key")
+
+    fun saveSecret(context: Context, name: String, value: String) {
+        require(name.matches(Regex("[a-z0-9_]{1,48}"))) { "Invalid secret name" }
+        val keyName = valuePrefix + name
+        val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
         if (value.isBlank()) {
-            context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().remove(valueName).apply()
+            prefs.edit().remove(keyName).apply()
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(aliasFor(name)))
         val payload = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit()
-            .putString(valueName, Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+        prefs.edit().putString(keyName, Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
     }
 
-    fun readApiKey(context: Context): String? {
-        val encoded = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(valueName, null) ?: return null
+    fun readSecret(context: Context, name: String): String? {
+        require(name.matches(Regex("[a-z0-9_]{1,48}"))) { "Invalid secret name" }
+        val encoded = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            .getString(valuePrefix + name, null) ?: return null
         val payload = Base64.decode(encoded, Base64.NO_WRAP)
-        require(payload.size > 12) { "Stored key data is invalid" }
+        require(payload.size > 12) { "Stored secret data is invalid" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(aliasFor(name)), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
         return String(cipher.doFinal(payload.copyOfRange(12, payload.size)), Charsets.UTF_8)
     }
 
-    private fun getOrCreateKey(): java.security.Key {
+    private fun aliasFor(name: String): String {
+        if (name == "provider_api_key") return "gojo_provider_key_v1"
+        val digest = MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8))
+        return "gojo_secret_" + digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun getOrCreateKey(alias: String): java.security.Key {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         store.getKey(alias, null)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
