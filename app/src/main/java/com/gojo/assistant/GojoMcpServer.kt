@@ -23,6 +23,7 @@ class GojoMcpServer : Service() {
 
     override fun onDestroy() {
         running = false
+        isListening = false
         runCatching { server?.close() }
         super.onDestroy()
     }
@@ -30,12 +31,16 @@ class GojoMcpServer : Service() {
     private fun serve() {
         try {
             server = ServerSocket(8765, 8, InetAddress.getByName("127.0.0.1"))
+            isListening = true
             while (running) {
                 val client = server?.accept() ?: break
                 Thread({ handle(client) }, "gojo-mcp-client").apply { isDaemon = true; start() }
             }
         } catch (_: Exception) {
+            isListening = false
             if (running) stopSelf()
+        } finally {
+            isListening = false
         }
     }
 
@@ -106,4 +111,9 @@ class GojoMcpServer : Service() {
         .put("error", JSONObject().put("code", code).put("message", message)).toString()
 
     private data class HttpResponse(val status: Int, val body: String)
+
+    companion object {
+        @Volatile var isListening: Boolean = false
+            private set
+    }
 }
