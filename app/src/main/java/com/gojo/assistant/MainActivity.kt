@@ -15,6 +15,8 @@ import com.gojo.assistant.databinding.ActivityMainBinding
 class MainActivity : Activity() {
     private lateinit var binding: ActivityMainBinding
     private val speechRequest = 41
+    private val imageRequest = 42
+    private var displayedImage: android.net.Uri? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,14 +26,16 @@ class MainActivity : Activity() {
         startService(Intent(this, GojoMcpServer::class.java))
         binding.sendButton.setOnClickListener { runCommand(binding.commandInput.text.toString()) }
         binding.micButton.setOnClickListener { requestOneShotSpeech() }
-        binding.wakeButton.setOnClickListener { binding.statusText.text = "Wake word unavailable: no always-on recognizer or wake model is bundled." }
+        binding.wakeButton.setOnClickListener { binding.statusText.text = "Wake word unavailable: no Vosk runtime or wake model is installed." }
         binding.overlayButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
         }
+        binding.imageButton.setOnClickListener { selectChatImage() }
+        binding.imagePreview.setOnClickListener { openFullImage() }
         binding.settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         binding.eyeView.setOnLongClickListener {
-            binding.eyeView.limitless = !binding.eyeView.limitless
-            binding.statusText.text = if (binding.eyeView.limitless) "Limitless visual mode enabled." else "Limitless visual mode disabled."
+            binding.eyeView.hollowPurple = !binding.eyeView.hollowPurple
+            binding.statusText.text = if (binding.eyeView.hollowPurple) "Limitless visual mode enabled." else "Limitless visual mode disabled."
             true
         }
     }
@@ -58,7 +62,12 @@ class MainActivity : Activity() {
 
     private fun runCommand(text: String) {
         if (text.isBlank()) return
-        binding.statusText.text = FastPathRouter(this).execute(text)
+        val result = FastPathRouter(this).execute(text)
+        val normalized = VoiceTextNormalizer.normalize(text)
+        if (normalized == "limitless on") binding.eyeView.hollowPurple = true
+        if (normalized == "limitless off") binding.eyeView.hollowPurple = false
+        binding.statusText.text = result
+        binding.chatHistory.append("\n\nYou: $text\nGOJO: $result")
         binding.commandInput.text.clear()
     }
 
@@ -76,12 +85,37 @@ class MainActivity : Activity() {
         }
     }
 
-    @Deprecated("One-shot recognition result callback")
+    private fun selectChatImage() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        try {
+            startActivityForResult(intent, imageRequest)
+        } catch (error: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "No image picker is available: ${error.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openFullImage() {
+        val uri = displayedImage ?: return
+        startActivity(Intent(this, ImageViewerActivity::class.java).setData(uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
+    @Deprecated("One-shot speech and SAF result callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == speechRequest && resultCode == RESULT_OK) {
+        if (resultCode != RESULT_OK) return
+        if (requestCode == speechRequest) {
             val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (text.isNotBlank()) runCommand(text)
+        } else if (requestCode == imageRequest) {
+            val uri = data?.data ?: return
+            displayedImage = uri
+            binding.imagePreview.setImageURI(uri)
+            binding.imagePreview.visibility = android.view.View.VISIBLE
+            binding.chatHistory.append("\n\nImage attached locally. Tap preview to zoom; no upload or analysis is performed.")
         }
     }
 }

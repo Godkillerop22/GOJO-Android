@@ -8,6 +8,8 @@ class FastPathRouter(private val context: Context) {
     fun execute(raw: String): String {
         val command = VoiceTextNormalizer.normalize(raw)
         if (!SafetyGate.allowCommand(command)) return "Blocked by SafetyGate: sensitive credential or payment-related command."
+        if (command == "limitless on") return "Limitless visual mode enabled."
+        if (command == "limitless off") return "Limitless visual mode disabled."
         if (command == "status") return "GOJO is active. Screen reading is local; no cloud request was made."
         if (command == "stop") return "Stopped this command. No background speech recognition is running."
         if (command == "press back" || command == "back") {
@@ -50,9 +52,9 @@ class FastPathRouter(private val context: Context) {
         }
         if (command == "screen") {
             return GojoAccessibilityService.instance?.readVisibleTree()
-                ?: "Enable GOJO Screen Reader in Android Accessibility settings first."
+                ?: "Enable GOJO Screen Reader in Accessibility settings first."
         }
-        return "Command not available in this build. Try status, screen, open <app>, open url <https://...>, browser search <text>, YouTube <query>, back, or home."
+        return "Command not available in this build. Try status, screen, open <app>, open url <https://...>, browser search <text>, YouTube <query>, limitless on/off, back, or home."
     }
 
     private fun openUrl(url: String) {
