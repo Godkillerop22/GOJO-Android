@@ -20,7 +20,8 @@ class FastPathRouter(private val context: Context) {
             return "Home opened."
         }
         if (command.startsWith("youtube me ") || command.startsWith("youtube ")) {
-            val query = command.removePrefix("youtube me ").removePrefix("youtube ").removePrefix("play ").trim()
+            val query = command.removePrefix("youtube me ").removePrefix("youtube ").removePrefix("play ")
+                .removeSuffix(" play").trim()
             if (query.isBlank()) return "Say a search query after YouTube."
             openUrl("https://www.youtube.com/results?search_query=${Uri.encode(query)}")
             return "Opened YouTube search. Playback is not automated."
@@ -49,7 +50,7 @@ class FastPathRouter(private val context: Context) {
         }
         if (command == "screen") {
             return GojoAccessibilityService.instance?.readVisibleTree()
-                ?: "Enable GOJO Screen Reader in Accessibility settings first."
+                ?: "Enable GOJO Screen Reader in Android Accessibility settings first."
         }
         return "Command not available in this build. Try status, screen, open <app>, open url <https://...>, browser search <text>, YouTube <query>, back, or home."
     }
