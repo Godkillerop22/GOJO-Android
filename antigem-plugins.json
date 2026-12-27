@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    {
+      "id": "gojo-bridge",
+      "name": "GOJO Android Bridge",
+      "description": "Loopback-only MCP bridge. Currently exposes gojo_status and sanitized gojo_read_screen.",
+      "directory": "gojo-bridge",
+      "manifest": "gojo-bridge/antigem-plugins.json",
+      "skill": "gojo-bridge/SKILL.md"
+    }
+  ]
+}
