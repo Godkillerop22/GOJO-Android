@@ -3,7 +3,7 @@
     {
       "id": "gojo-bridge",
       "name": "GOJO Android Bridge",
-      "description": "Loopback-only MCP bridge. Currently exposes gojo_status and sanitized gojo_read_screen.",
+      "description": "Loopback-only MCP bridge. Exposes status, sanitized local screen read, app/HTTPS/search/YouTube launches, Back, Home, and Stop.",
       "directory": "gojo-bridge",
       "manifest": "gojo-bridge/antigem-plugins.json",
       "skill": "gojo-bridge/SKILL.md"

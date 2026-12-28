@@ -20,7 +20,7 @@ object SecurePrefs {
 
     fun saveSecret(context: Context, name: String, value: String) {
         require(name.matches(Regex("[a-z0-9_]{1,48}"))) { "Invalid secret name" }
-        val keyName = valuePrefix + name
+        val keyName = preferenceKey(name)
         val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
         if (value.isBlank()) {
             prefs.edit().remove(keyName).apply()
@@ -35,13 +35,15 @@ object SecurePrefs {
     fun readSecret(context: Context, name: String): String? {
         require(name.matches(Regex("[a-z0-9_]{1,48}"))) { "Invalid secret name" }
         val encoded = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-            .getString(valuePrefix + name, null) ?: return null
+            .getString(preferenceKey(name), null) ?: return null
         val payload = Base64.decode(encoded, Base64.NO_WRAP)
         require(payload.size > 12) { "Stored secret data is invalid" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(aliasFor(name)), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
         return String(cipher.doFinal(payload.copyOfRange(12, payload.size)), Charsets.UTF_8)
     }
+
+    private fun preferenceKey(name: String) = if (name == "provider_api_key") "provider_key" else valuePrefix + name
 
     private fun aliasFor(name: String): String {
         if (name == "provider_api_key") return "gojo_provider_key_v1"

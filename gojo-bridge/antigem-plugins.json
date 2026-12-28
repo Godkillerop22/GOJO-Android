@@ -1,7 +1,7 @@
 {
   "name": "gojo-bridge",
-  "version": "0.1.0",
-  "description": "GOJO local Android MCP bridge",
+  "version": "2.0.0",
+  "description": "GOJO local Android MCP bridge; supported tools only.",
   "transport": {
     "type": "http",
     "url": "http://127.0.0.1:8765/mcp",
@@ -10,5 +10,15 @@
       "token": "SET_FROM_GOJO_SETTINGS"
     }
   },
-  "tools": ["gojo_status", "gojo_read_screen"]
+  "tools": [
+    "gojo_status",
+    "gojo_read_screen",
+    "gojo_open_app",
+    "gojo_open_url",
+    "gojo_browser_search",
+    "gojo_youtube_play",
+    "gojo_press_back",
+    "gojo_press_home",
+    "gojo_stop"
+  ]
 }
