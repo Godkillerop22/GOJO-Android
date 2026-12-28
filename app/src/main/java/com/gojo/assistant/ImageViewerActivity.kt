@@ -2,7 +2,6 @@ package com.gojo.assistant
 
 import android.app.Activity
 import android.os.Bundle
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -16,6 +15,7 @@ class ImageViewerActivity : Activity() {
             scaleType = ImageView.ScaleType.MATRIX
             setImageURI(intent.data)
             contentDescription = "Zoomable image preview"
+            setOnClickListener { finish() }
         }
         root.addView(image, FrameLayout.LayoutParams(-1, -1))
         root.addView(TextView(this).apply {
@@ -25,7 +25,6 @@ class ImageViewerActivity : Activity() {
             setOnClickListener { finish() }
             isClickable = true
         }, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL))
-        root.setOnClickListener { finish() }
         setContentView(root)
     }
 }
@@ -47,6 +46,7 @@ private class ZoomImageView(context: android.content.Context) : ImageView(contex
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val image = drawable ?: return
+        if (image.intrinsicWidth <= 0 || image.intrinsicHeight <= 0) return
         val base = minOf(w.toFloat() / image.intrinsicWidth, h.toFloat() / image.intrinsicHeight)
         val dx = (w - image.intrinsicWidth * base) / 2f
         val dy = (h - image.intrinsicHeight * base) / 2f
